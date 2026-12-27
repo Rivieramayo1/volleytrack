@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Scouting Voleibol" />
-  <meta name="theme-color" content="#0f172a" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icon.png" />
-
-  <title>Scouting & Estadísticas de Voleibol v3 (Offline + Video)</title>
+  <meta name="apple-mobile-web-app-title" content="Scouting Voley" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <title>Scouting & Estadísticas de Voleibol v4 (Offline + Video + Voz/Texto)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -101,6 +100,89 @@
       background: #0d9488;
       border-color: #14b8a6;
     }
+
+    /* Barra de comando por texto y voz */
+    .cmd-card {
+      border: 1px solid #3b82f6;
+      background: linear-gradient(180deg, #1e293b 0%, #172033 100%);
+    }
+    .cmd-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .cmd-input {
+      flex: 1;
+      min-width: 220px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .cmd-input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+    .btn-mic {
+      background: #334155;
+      border-color: #64748b;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+    }
+    .btn-mic.recording {
+      background: #dc2626;
+      border-color: #f87171;
+      color: #fff;
+      animation: pulse-mic 1.3s infinite;
+    }
+    @keyframes pulse-mic {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .cmd-options {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .cmd-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cmd-options input[type="checkbox"] {
+      accent-color: #10b981;
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+    .cmd-feedback {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cmd-feedback.ok { border-color: #10b981; color: #a7f3d0; }
+    .cmd-feedback.warn { border-color: #f59e0b; color: #fde68a; }
+    .cmd-feedback.err { border-color: #ef4444; color: #fecaca; }
 
     .container {
       max-width: 1440px;
@@ -574,7 +656,7 @@
 <header>
   <div class="brand">
     <span>🏐 Scouting Voleibol</span>
-    <span class="badge-offline">v3 · 100% Offline Ready</span>
+    <span class="badge-offline">v4 · Texto / Voz + Offline</span>
   </div>
   <div class="header-actions">
     <button class="btn btn-toggle-video" id="toggleVideoBtn" onclick="toggleVideoPanel()">
@@ -661,7 +743,7 @@
     </div>
   </section>
 
-  <!-- CONTROLES Y MARCADOR -->
+  <!-- CONTROLES, BARRA DE TEXTO/VOZ Y MARCADOR -->
   <div style="display:flex; flex-direction:column; gap:16px;">
 
     <!-- Marcador -->
@@ -748,6 +830,45 @@
       <div class="hint-bar">
         <span id="currentSelectionHint"></span>
         <span>Atajos: 1–7 acción · Q/W/E/R resultado · Z deshacer · Espacio pausa video</span>
+      </div>
+    </section>
+
+    <!-- NUEVA BARRA: TEXTO + MICRÓFONO MANUAL -->
+    <section class="card cmd-card">
+      <div class="card-title" style="color:#bfdbfe;">
+        <span>Entrada Rápida (Texto o Micrófono)</span>
+        <span style="font-size:0.72rem; color:#93c5fd;">Tú decides cuándo inicia y termina</span>
+      </div>
+      <div class="cmd-row">
+        <input
+          type="text"
+          id="cmdInput"
+          class="cmd-input"
+          placeholder='Ej: "7 remate punto" o "Emi recepción buena, remate bloqueo usado"'
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); processCommandBar(); }"
+        />
+        <button class="btn btn-mic" id="micBtn" onclick="toggleMic()" title="Iniciar o detener dictado por voz">
+          🎤 Iniciar voz
+        </button>
+        <button class="btn btn-primary" onclick="processCommandBar()" style="padding:10px 14px;">
+          ↵ Registrar
+        </button>
+      </div>
+      <div class="cmd-options">
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+          <label>
+            <input type="checkbox" id="cmdAutoScore" checked onchange="saveSettings()" />
+            <span>Actualizar marcador al registrar desde esta barra</span>
+          </label>
+          <label>
+            <input type="checkbox" id="cmdAutoProcessOnStop" checked onchange="saveSettings()" />
+            <span>Registrar automáticamente al detener micrófono</span>
+          </label>
+        </div>
+        <span>Separa varias jugadas con coma (,) o punto (.)</span>
+      </div>
+      <div class="cmd-feedback" id="cmdFeedback">
+        💡 Escribe o dicta: <strong>jugador + acción + resultado</strong> (también entiende <em>"deshacer"</em>, <em>"punto rival"</em> o <em>"set 2"</em>).
       </div>
     </section>
 
@@ -916,7 +1037,7 @@
     ]
   };
 
-  // Acciones que suman punto automáticamente cuando el switch está activado
+  // Acciones que suman punto automáticamente
   const AUTO_SCORE_TEAM_A = new Set([
     'Saque|Ace / Punto',
     'Remate|Punto / Kill',
@@ -945,12 +1066,21 @@
 
   let settings = {
     autoScore: false,
-    jumpOffset: 3
+    jumpOffset: 3,
+    cmdAutoScore: true,
+    cmdAutoProcessOnStop: true
   };
 
   let savedMatches = [];
   let localVideoEl = null;
   let lastYtUrl = '';
+
+  // Estado del micrófono (control manual: usuario decide cuándo inicia y termina)
+  let recognition = null;
+  let isRecording = false;
+  let userStoppedMic = false;
+  let micFinalTranscript = '';
+  let micBaseText = '';
 
   function escapeHtml(str) {
     return String(str)
@@ -961,21 +1091,32 @@
       .replace(/'/g, '&#39;');
   }
 
+  function normalizeText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+  }
+
   function loadAllStorage() {
     try {
-      const saved = localStorage.getItem('voley_scouting_v3')
+      const saved = localStorage.getItem('voley_scouting_v4')
+        || localStorage.getItem('voley_scouting_v3')
         || localStorage.getItem('voley_scouting_v2')
         || localStorage.getItem('voley_scouting_v1');
       if (saved) state = Object.assign(state, JSON.parse(saved));
     } catch (e) {}
 
     try {
-      const savedSet = localStorage.getItem('voley_settings_v3');
+      const savedSet = localStorage.getItem('voley_settings_v4')
+        || localStorage.getItem('voley_settings_v3');
       if (savedSet) settings = Object.assign(settings, JSON.parse(savedSet));
     } catch (e) {}
 
     try {
-      const savedList = localStorage.getItem('voley_matches_v3');
+      const savedList = localStorage.getItem('voley_matches_v4')
+        || localStorage.getItem('voley_matches_v3');
       if (savedList) savedMatches = JSON.parse(savedList) || [];
     } catch (e) {}
 
@@ -991,6 +1132,8 @@
     document.getElementById('currentSet').value = state.set;
     document.getElementById('autoScoreToggle').checked = Boolean(settings.autoScore);
     document.getElementById('jumpOffsetSelect').value = String(settings.jumpOffset || 3);
+    document.getElementById('cmdAutoScore').checked = settings.cmdAutoScore !== false;
+    document.getElementById('cmdAutoProcessOnStop').checked = settings.cmdAutoProcessOnStop !== false;
 
     renderAll();
   }
@@ -1000,21 +1143,23 @@
     state.teamB = document.getElementById('teamBName').value || 'Rival';
     state.set = Number(document.getElementById('currentSet').value) || 1;
     try {
-      localStorage.setItem('voley_scouting_v3', JSON.stringify(state));
+      localStorage.setItem('voley_scouting_v4', JSON.stringify(state));
     } catch (e) {}
   }
 
   function saveSettings() {
     settings.autoScore = document.getElementById('autoScoreToggle').checked;
     settings.jumpOffset = Number(document.getElementById('jumpOffsetSelect').value) || 3;
+    settings.cmdAutoScore = document.getElementById('cmdAutoScore').checked;
+    settings.cmdAutoProcessOnStop = document.getElementById('cmdAutoProcessOnStop').checked;
     try {
-      localStorage.setItem('voley_settings_v3', JSON.stringify(settings));
+      localStorage.setItem('voley_settings_v4', JSON.stringify(settings));
     } catch (e) {}
   }
 
   function saveMatchesStorage() {
     try {
-      localStorage.setItem('voley_matches_v3', JSON.stringify(savedMatches));
+      localStorage.setItem('voley_matches_v4', JSON.stringify(savedMatches));
     } catch (e) {}
   }
 
@@ -1124,17 +1269,21 @@
     return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
   }
 
-  function logAction(grade, gradeLabel) {
+  function logAction(grade, gradeLabel, forceAutoScore = null) {
     const now = new Date();
     const videoSec = (localVideoEl && !isNaN(localVideoEl.currentTime)) ? localVideoEl.currentTime : null;
+    const shouldAutoScore = forceAutoScore !== null ? forceAutoScore : settings.autoScore;
+    let scoreChangeText = '';
 
-    if (settings.autoScore) {
+    if (shouldAutoScore) {
       const key = `${state.selectedAction}|${gradeLabel}`;
       if (AUTO_SCORE_TEAM_A.has(key)) {
         state.scoreA += 1;
+        scoreChangeText = ` (+1 ${state.teamA})`;
         renderScore();
       } else if (state.selectedAction === 'Error' || AUTO_SCORE_TEAM_B.has(key)) {
         state.scoreB += 1;
+        scoreChangeText = ` (+1 ${state.teamB})`;
         renderScore();
       }
     }
@@ -1155,6 +1304,338 @@
     saveState();
     renderAnalytics();
     renderLog();
+    return scoreChangeText;
+  }
+
+  // ===== BARRA DE TEXTO + MICRÓFONO MANUAL =====
+  function setCmdFeedback(text, kind = '') {
+    const el = document.getElementById('cmdFeedback');
+    el.className = 'cmd-feedback' + (kind ? ` ${kind}` : '');
+    el.textContent = text;
+  }
+
+  function findPlayerInPhrase(normPhrase) {
+    // 1. Coincidencia exacta o parcial por nombre (ignorando acentos y mayúsculas)
+    let matched = null;
+    let bestLen = 0;
+    for (const p of state.players) {
+      const np = normalizeText(p);
+      if (!np || np === 'general') continue;
+      // Quitar # para buscar solo el número si existe
+      const numMatch = np.match(/\b(\d{1,3})\b/);
+      if (normPhrase.includes(np) && np.length > bestLen) {
+        matched = p;
+        bestLen = np.length;
+      } else if (numMatch) {
+        const num = numMatch[1];
+        const re = new RegExp(`(?:#|numero|num|camiseta)?\\s*\\b${num}\\b`);
+        if (re.test(normPhrase) && num.length > bestLen) {
+          matched = p;
+          bestLen = num.length;
+        }
+      }
+    }
+    if (matched) return matched;
+
+    // 2. Si el usuario dice un nombre compuesto de "palabras" de algún jugador
+    for (const p of state.players) {
+      const parts = normalizeText(p).split(/\s+/).filter(w => w.length >= 3 && w !== 'general');
+      for (const part of parts) {
+        const re = new RegExp(`\\b${part}\\b`);
+        if (re.test(normPhrase)) return p;
+      }
+    }
+    return null;
+  }
+
+  function parseActionFromPhrase(norm) {
+    // Si empieza o dice explícitamente "error ..."
+    if (/\b(error|falla|fallo|falto|falta|mala|doble|red|invasion|posicion|rotacion)\b/.test(norm)) {
+      if (/\b(recepcion|recibe|recibio|pase)\b/.test(norm) && !/\berror\s+(de\s+)?recepcion\b/.test(norm)) {
+        return 'Recepción';
+      }
+      if (/\b(saque|servicio|saco)\b/.test(norm) && !/\berror\s+(de\s+)?saque\b/.test(norm)) {
+        return 'Saque';
+      }
+      if (/\b(coloque|coloco|armado|levanto|colocacion)\b/.test(norm) && !/\berror\s+(de\s+)?(coloque|armado)\b/.test(norm)) {
+        return 'Coloque';
+      }
+      if (/\b(remate|ataque|remato|ataco|pego)\b/.test(norm) && !/\berror\s+(de\s+)?(remate|ataque)\b/.test(norm)) {
+        return 'Remate';
+      }
+      if (/\b(bloqueo|bloque|tapa|tapo|block)\b/.test(norm) && !/\berror\s+(de\s+)?bloqueo\b/.test(norm)) {
+        return 'Bloqueo';
+      }
+      if (/\b(defensa|defendio|salvo|salvada)\b/.test(norm) && !/\berror\s+(de\s+)?defensa\b/.test(norm)) {
+        return 'Defensa';
+      }
+      if (/\berror\b|\bfalla\b|\bfallo\b|\bdoble\b|\bposicion\b|\brotacion\b|\binvasion\b/.test(norm)) {
+        return 'Error';
+      }
+    }
+
+    if (/\b(ace|saque|servicio|saco|sacar)\b/.test(norm)) return 'Saque';
+    if (/\b(recepcion|recibe|recibio|recibir|pase)\b/.test(norm)) return 'Recepción';
+    if (/\b(coloque|coloco|colocar|colocacion|armado|armo|levanto)\b/.test(norm)) return 'Coloque';
+    if (/\b(remate|remato|rematar|ataque|ataco|atacar|kill|clavo)\b/.test(norm)) return 'Remate';
+    if (/\b(bloqueo|bloque|bloquo|block|tapa|tapo|tapon)\b/.test(norm)) return 'Bloqueo';
+    if (/\b(defensa|defendio|defender|salvo|salvada|freeball)\b/.test(norm)) return 'Defensa';
+    return null;
+  }
+
+  function parseOutcomeForAction(action, norm) {
+    const outcomes = ACTION_OUTCOMES[action];
+    if (!outcomes) return null;
+
+    if (action === 'Saque') {
+      if (/\b(ace|punto|directo)\b/.test(norm)) return outcomes[0];
+      if (/\b(dificulta|positiva|positivo|buena|bueno|bien|complica)\b/.test(norm)) return outcomes[1];
+      if (/\b(sigue|juego|normal|regular|media|adentro)\b/.test(norm)) return outcomes[2];
+      if (/\b(error|mala|malo|fuera|red|falla|fallo|largo|afuera)\b/.test(norm)) return outcomes[3];
+      return outcomes[2];
+    }
+    if (action === 'Recepción') {
+      if (/\b(buena|perfecta|excelente|doble positiva|limpia|punto)\b/.test(norm)) return outcomes[0];
+      if (/\b(positiva|aceptable|bien|jugable)\b/.test(norm)) return outcomes[1];
+      if (/\b(mala|vendida|pasada|regalada|freeball|lejos|floja)\b/.test(norm)) return outcomes[2];
+      if (/\b(error|ace|falla|fallo|no llego|directo|punto rival)\b/.test(norm)) return outcomes[3];
+      return outcomes[1];
+    }
+    if (action === 'Coloque') {
+      if (/\b(perfecto|solo|sola|excelente|libre|buenisimo|uno contra uno)\b/.test(norm)) return outcomes[0];
+      if (/\b(bueno|buena|jugable|bien|positivo|positiva)\b/.test(norm)) return outcomes[1];
+      if (/\b(malo|mala|ajustado|ajustada|bajo|baja|lejos|pegado|corto)\b/.test(norm)) return outcomes[2];
+      if (/\b(error|doble|retenida|acompañada|acompanada|falla|red)\b/.test(norm)) return outcomes[3];
+      return outcomes[1];
+    }
+    if (action === 'Remate') {
+      if (/\b(punto|kill|clavo|adentro|adentro|gano|directo|perfecto)\b/.test(norm)) return outcomes[0];
+      if (/\b(bloqueo usado|bloque usado|usado|manos|toca y sale|roza|rozado)\b/.test(norm)) return outcomes[1];
+      if (/\b(sigue|defendido|defendida|continua|juego|vivo)\b/.test(norm)) return outcomes[2];
+      if (/\b(error|bloqueado|tapado|fuera|afuera|red|malla|falla|largo)\b/.test(norm)) return outcomes[3];
+      return outcomes[2];
+    }
+    if (action === 'Bloqueo') {
+      if (/\b(punto|kill|tapon|tapa|directo|plancha|clavo)\b/.test(norm)) return outcomes[0];
+      if (/\b(toque|amortigua|toca|amortiguado|positivo|bueno|buena)\b/.test(norm)) return outcomes[1];
+      if (/\b(usado|bloqueo usado|manos|fuera por manos|rompe)\b/.test(norm)) return outcomes[2];
+      if (/\b(error|red|malla|invasion|falla|toca red)\b/.test(norm)) return outcomes[3];
+      return outcomes[1];
+    }
+    if (action === 'Defensa') {
+      if (/\b(buena|limpia|perfecta|excelente|arriba|levanto)\b/.test(norm)) return outcomes[0];
+      if (/\b(positiva|sigue|bien|jugable|salvo)\b/.test(norm)) return outcomes[1];
+      if (/\b(mala|freeball|regalada|pasada|vendida|lejos)\b/.test(norm)) return outcomes[2];
+      if (/\b(error|falla|no llego|punto rival|pica)\b/.test(norm)) return outcomes[3];
+      return outcomes[1];
+    }
+    if (action === 'Error') {
+      if (/\b(saque|servicio|saco)\b/.test(norm)) return outcomes[0];
+      if (/\b(recepcion|pase|recibe)\b/.test(norm)) return outcomes[1];
+      if (/\b(ataque|remate|pego|ataco|remato)\b/.test(norm)) return outcomes[2];
+      return outcomes[3]; // Red / Posición / Otro
+    }
+    return null;
+  }
+
+  function processSingleClause(rawClause, useAutoScore) {
+    const norm = normalizeText(rawClause);
+    if (!norm) return { status: 'empty' };
+
+    // Comandos de control
+    if (/\b(deshacer|borra ultima|borrar ultima|cancela|quitar ultima|undo)\b/.test(norm)) {
+      if (state.logs.length > 0) {
+        undoLast();
+        return { status: 'ok', summary: '↩ Última jugada deshecha' };
+      }
+      return { status: 'warn', summary: 'No hay jugadas para deshacer' };
+    }
+
+    const setMatch = norm.match(/\bset\s*([1-5])\b/);
+    if (setMatch && !parseActionFromPhrase(norm)) {
+      const sNum = Number(setMatch[1]);
+      state.set = sNum;
+      document.getElementById('currentSet').value = String(sNum);
+      saveState();
+      return { status: 'ok', summary: `Set cambiado a Set ${sNum}` };
+    }
+
+    if (/\bpunto\s+(del\s+)?rival\b|\bpunto\s+para\s+(el\s+)?rival\b/.test(norm)) {
+      changeScore('B', 1);
+      return { status: 'ok', summary: `+1 ${state.teamB} (${state.scoreA}-${state.scoreB})` };
+    }
+    if (/\bpunto\s+(para\s+)?(nosotros|mi equipo|nuestro)\b/.test(norm)) {
+      changeScore('A', 1);
+      return { status: 'ok', summary: `+1 ${state.teamA} (${state.scoreA}-${state.scoreB})` };
+    }
+
+    // Jugador (si se mencionó)
+    const foundPlayer = findPlayerInPhrase(norm);
+    if (foundPlayer) {
+      selectPlayer(foundPlayer);
+    }
+
+    // Acción
+    const action = parseActionFromPhrase(norm);
+    if (!action) {
+      return { status: 'unknown', raw: rawClause };
+    }
+
+    selectAction(action);
+    const outcome = parseOutcomeForAction(action, norm);
+    if (!outcome) {
+      return { status: 'unknown', raw: rawClause };
+    }
+
+    const scoreNote = logAction(outcome.grade, outcome.label, useAutoScore);
+    return {
+      status: 'ok',
+      summary: `${state.selectedPlayer} · ${action} · ${outcome.label}${scoreNote}`
+    };
+  }
+
+  function processCommandBar() {
+    const input = document.getElementById('cmdInput');
+    const raw = input.value.trim();
+    if (!raw) {
+      setCmdFeedback('Escribe o dicta una jugada antes de registrar.', 'warn');
+      return;
+    }
+
+    const useAutoScore = document.getElementById('cmdAutoScore').checked;
+    // Permite dictar o escribir varias jugadas separadas por coma, punto y coma, salto de línea o punto
+    const clauses = raw
+      .split(/[,;\n.]+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const okList = [];
+    const unknownList = [];
+    clauses.forEach(c => {
+      const res = processSingleClause(c, useAutoScore);
+      if (res.status === 'ok') okList.push(res.summary);
+      else if (res.status === 'unknown') unknownList.push(res.raw);
+    });
+
+    if (okList.length > 0 && unknownList.length === 0) {
+      setCmdFeedback(`✅ ${okList.join(' | ')}`, 'ok');
+      input.value = '';
+    } else if (okList.length > 0 && unknownList.length > 0) {
+      setCmdFeedback(`⚠️ Registrado: ${okList.join(' | ')} — No entendí: "${unknownList.join(', ')}"`, 'warn');
+      input.value = unknownList.join(', ');
+    } else {
+      setCmdFeedback(`❌ No reconocí la jugada en "${raw}". Prueba ej: "7 remate punto" o "recepción buena".`, 'err');
+    }
+  }
+
+  function getSpeechRecognitionCtor() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function updateMicUI() {
+    const btn = document.getElementById('micBtn');
+    if (isRecording) {
+      btn.classList.add('recording');
+      btn.textContent = '⏹ Detener voz';
+    } else {
+      btn.classList.remove('recording');
+      btn.textContent = '🎤 Iniciar voz';
+    }
+  }
+
+  function toggleMic() {
+    if (isRecording) {
+      stopMic();
+    } else {
+      startMic();
+    }
+  }
+
+  function startMic() {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setCmdFeedback('⚠️ Tu navegador no soporta dictado por voz. Usa Chrome, Edge o Safari, o escribe en la barra.', 'err');
+      return;
+    }
+
+    const input = document.getElementById('cmdInput');
+    micBaseText = input.value.trim();
+    micFinalTranscript = '';
+    userStoppedMic = false;
+
+    recognition = new Ctor();
+    recognition.lang = 'es-MX';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+      isRecording = true;
+      updateMicUI();
+      setCmdFeedback('🎙️ Escuchando... habla con normalidad y pulsa "⏹ Detener voz" cuando termines.', 'warn');
+    };
+
+    recognition.onresult = event => {
+      let interim = '';
+      let finals = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const res = event.results[i];
+        if (res.isFinal) finals += res[0].transcript + ' ';
+        else interim += res[0].transcript;
+      }
+      micFinalTranscript = finals.trim();
+      const combined = [micBaseText, micFinalTranscript, interim.trim()].filter(Boolean).join(' ');
+      input.value = combined;
+    };
+
+    recognition.onerror = event => {
+      if (event.error === 'no-speech') return;
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        userStoppedMic = true;
+        isRecording = false;
+        updateMicUI();
+        setCmdFeedback('⚠️ Permiso de micrófono denegado o bloqueado (en file:// algunos navegadores lo bloquean).', 'err');
+      }
+    };
+
+    recognition.onend = () => {
+      // Si el usuario NO lo detuvo manualmente (por ejemplo en Safari/iOS tras una pausa), reiniciar para que el usuario controle el fin
+      if (!userStoppedMic && isRecording) {
+        try {
+          micBaseText = document.getElementById('cmdInput').value.trim();
+          micFinalTranscript = '';
+          recognition.start();
+          return;
+        } catch (e) {}
+      }
+      isRecording = false;
+      updateMicUI();
+      if (userStoppedMic && document.getElementById('cmdAutoProcessOnStop').checked) {
+        if (document.getElementById('cmdInput').value.trim()) {
+          processCommandBar();
+        } else {
+          setCmdFeedback('Micrófono detenido. No se detectó texto.', 'warn');
+        }
+      } else if (userStoppedMic) {
+        setCmdFeedback('Micrófono detenido. Revisa el texto y pulsa "↵ Registrar".', '');
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch (e) {
+      isRecording = false;
+      updateMicUI();
+      setCmdFeedback('No se pudo iniciar el micrófono. Verifica permisos e internet.', 'err');
+    }
+  }
+
+  function stopMic() {
+    userStoppedMic = true;
+    isRecording = false;
+    updateMicUI();
+    if (recognition) {
+      try { recognition.stop(); } catch (e) {}
+    }
   }
 
   function deleteLogRow(id) {
@@ -1660,7 +2141,7 @@
       '🌐 Reproduciendo desde Facebook (requiere internet). El video o en vivo debe ser <strong>público</strong>.';
   }
 
-  // Exportar CSV compatible con Excel (con espacios en lugar de guiones bajos y BOM UTF-8)
+  // Exportar CSV compatible con Excel (espacios en lugar de guiones bajos y BOM UTF-8)
   function cleanExcelText(val) {
     return String(val === null || val === undefined ? '' : val).replace(/_/g, ' ');
   }
@@ -1689,10 +2170,10 @@
     a.click();
   }
 
-  // Respaldo JSON completo (partido actual + partidos guardados + ajustes)
+  // Respaldo JSON completo
   function exportJSON() {
     const payload = {
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
       currentMatch: state,
       savedMatches,
@@ -1725,6 +2206,8 @@
         document.getElementById('currentSet').value = state.set;
         document.getElementById('autoScoreToggle').checked = Boolean(settings.autoScore);
         document.getElementById('jumpOffsetSelect').value = String(settings.jumpOffset || 3);
+        document.getElementById('cmdAutoScore').checked = settings.cmdAutoScore !== false;
+        document.getElementById('cmdAutoProcessOnStop').checked = settings.cmdAutoProcessOnStop !== false;
         saveState();
         saveSettings();
         saveMatchesStorage();
@@ -1773,10 +2256,13 @@
 
   loadAllStorage();
 </script>
+
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.update();
+      }).catch(() => {});
     });
   }
 </script>
